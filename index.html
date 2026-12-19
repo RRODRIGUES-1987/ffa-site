@@ -178,7 +178,17 @@ input,select,textarea{font:inherit;color:var(--ink);background:#0E0E0D;border:1p
 textarea{min-height:110px;resize:vertical}
 form small{color:var(--mute);font-size:13px}
 #fb{display:none;padding:14px 16px;border:1px solid var(--teal);border-radius:10px;background:#16292D;font-size:15px}
-@media (max-width:640px){form{grid-template-columns:1fr;padding:20px}}
+#chat{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:16px}
+#chat[hidden],form[hidden]{display:none}
+#chat .prog{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.2em;color:var(--teal2);text-transform:uppercase}
+#chat .log{display:flex;flex-direction:column;gap:10px}
+#chat .b{max-width:88%;padding:12px 16px;border-radius:14px;font-size:15px;line-height:1.45}
+#chat .b.bot{align-self:flex-start;background:#0E0E0D;border:1px solid var(--line2);border-bottom-left-radius:4px}
+#chat .b.eu{align-self:flex-end;background:var(--teal);border-bottom-right-radius:4px}
+#chat .ops{display:flex;flex-wrap:wrap;gap:10px}
+#chat .op{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid #3A3A36;border-radius:999px;padding:11px 18px;min-height:44px;cursor:pointer}
+#chat .op:hover{border-color:var(--teal2);background:#16292D}
+@media (max-width:640px){form{grid-template-columns:1fr;padding:20px}#chat{padding:20px}}
 </style>
 <section class="sec contato" id="contato">
   <div class="wrap">
@@ -203,6 +213,11 @@ form small{color:var(--mute);font-size:13px}
       <div class="f w"><button class="btn btn-p" type="submit" style="justify-content:center">Pedir o diagnóstico</button><small>Usamos seus dados só para retornar este contato.</small></div>
       <div class="w" id="fb" role="status" aria-live="polite"></div>
     </form>
+    <div id="chat" hidden aria-live="polite">
+      <p class="prog"></p>
+      <div class="log"></div>
+      <div class="ops"></div>
+    </div>
   </div>
 </section>
 
@@ -222,25 +237,95 @@ footer p{font-size:14px;color:var(--mute)}
 </footer>
 
 <script>
-// Envio do formulário: grava o contato no cadastro de leads da FFA (Edge Function ffa-lead).
+// Formulário + retorno em conversa + medição do funil (Edge Function ffa-lead).
 (function(){
   var URL_LEAD='https://mqupayspzrwfxbzkcnlo.supabase.co/functions/v1/ffa-lead';
   var CONTATO='contato@fortesfortuna.com.br';
+  // Fora do site publicado (prévia), nada é enviado: a conversa roda em modo demonstração.
+  var DEMO=!/(^|\.)(ffa\.net\.br|fortesfortuna\.com\.br|rrodrigues-1987\.github\.io)$/.test(location.hostname);
   var f=document.getElementById('lead'), fb=document.getElementById('fb'), bt=f.querySelector('button[type=submit]');
+  var chat=document.getElementById('chat'), token=null;
   function v(id){return document.getElementById(id).value.trim()}
   function msg(t){fb.style.display='block';fb.textContent=t}
+
+  // sessão anônima (sem cookie): identifica a visita só para contar as etapas do funil
+  var sessao;
+  try{sessao=sessionStorage.getItem('ffa_s')}catch(e){}
+  if(!sessao){sessao=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():'s'+Date.now()+Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('ffa_s',sessao)}catch(e){}}
+  var utm={};
+  try{new URLSearchParams(location.search).forEach(function(val,k){if(k.indexOf('utm_')===0)utm[k]=val})}catch(e){}
+  function origem(){
+    if(utm.utm_source)return utm.utm_source;
+    var r=document.referrer||'';
+    if(/linkedin\./.test(r))return 'linkedin';if(/instagram\./.test(r))return 'instagram';
+    if(/google\.|bing\./.test(r))return 'busca';return r?'outro site':'direto';
+  }
+  function post(corpo){
+    corpo.sessao=sessao;
+    if(DEMO)return Promise.resolve({s:200,j:corpo.acao==='resposta'?{ok:true,faixa:corpo.pergunta==='equipe'?'[SUA FAIXA DE PREÇO para este porte entra aqui]':null}:{ok:true,token:'demo'}});
+    return fetch(URL_LEAD,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)})
+      .then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})});
+  }
+  var enviados={};
+  function etapa(nome){if(enviados[nome])return;enviados[nome]=1;post({acao:'evento',etapa:nome,origem:origem()}).catch(function(){})}
+  etapa('visita');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){etapa('interesse');io.disconnect()}},{threshold:.4});
+    io.observe(f);
+  }
+
+  // ---------- retorno em conversa: 5 perguntas, uma por vez ----------
+  var PERG=[
+    {k:'segmento',t:'Qual é o segmento da empresa?',o:['Operador logístico','Indústria','Distribuidor ou atacado','E-commerce','Outro']},
+    {k:'sistema',t:'Que sistema vocês usam hoje na operação?',o:['Planilha','ERP sem WMS','WMS de mercado','Sistema próprio']},
+    {k:'dor',t:'Qual é a maior dor hoje?',o:['Acuracidade do estoque','Produtividade na separação','Faturamento e controles','Visibilidade para o cliente','Tamanho da equipe']},
+    {k:'equipe',t:'Quantas pessoas trabalham na operação?',o:['Até 10 pessoas','De 11 a 50','De 51 a 200','Acima de 200']}
+  ];
+  var P_FAIXA={k:'faixa',t:'Essa faixa cabe no que você está planejando?',o:['Cabe no que planejo','Preciso entender melhor','Está fora do orçamento']};
+  var P_PRAZO={k:'prazo',t:'Para quando você quer resolver isso?',o:['Já','Até 3 meses','Até 6 meses','Só pesquisando']};
+  var log=chat.querySelector('.log'), ops=chat.querySelector('.ops'), prog=chat.querySelector('.prog');
+  function bolha(txt,quem){var d=document.createElement('p');d.className='b '+quem;d.textContent=txt;log.appendChild(d);d.scrollIntoView({block:'nearest'})}
+  function perguntar(i,q){
+    prog.textContent='Pergunta '+(i+1)+' de 5';
+    bolha(q.t,'bot');ops.innerHTML='';
+    q.o.forEach(function(op){
+      var b=document.createElement('button');b.type='button';b.className='op';b.textContent=op;
+      b.addEventListener('click',function(){responder(i,q,op)});ops.appendChild(b);
+    });
+  }
+  function responder(i,q,op){
+    ops.innerHTML='';bolha(op,'eu');
+    post({acao:'resposta',token:token,pergunta:q.k,valor:op}).then(function(o){
+      var j=o.j||{};
+      if(i<3){perguntar(i+1,PERG[i+1]);return}
+      if(i===3){
+        if(j.faixa){bolha('Para o seu perfil, a referência de investimento é: '+j.faixa,'bot');perguntar(4,P_FAIXA)}
+        else perguntar(4,P_PRAZO);
+        return;
+      }
+      fim(q.k==='faixa'?op:'');
+    }).catch(function(){fim('')});
+  }
+  function fim(resp){
+    prog.textContent='Concluído';ops.innerHTML='';
+    bolha(resp==='Está fora do orçamento'
+      ?'Obrigado pela franqueza. Seu contato fica registrado e a FFA retorna se houver um formato que caiba.'
+      :'Obrigado! Com isso a FFA chega preparada. Retornamos em até 1 dia útil.','bot');
+  }
+  function abrirConversa(nome){
+    f.hidden=true;chat.hidden=false;
+    bolha('Recebemos o seu contato, '+nome.split(' ')[0]+'. Para a FFA chegar preparada, posso fazer 5 perguntas rápidas? É só tocar na resposta.','bot');
+    perguntar(0,PERG[0]);
+  }
+
   f.addEventListener('submit',function(e){
     e.preventDefault();
     var c=v('contato'),okC=c.indexOf('@')>=0?/^\S+@\S+\.\S+$/.test(c):c.replace(/\D/g,'').length>=10;
     if(!v('nome')||!v('empresa')||!okC){msg('Preencha nome, empresa e um WhatsApp com DDD ou um e-mail válido.');return}
-    var utm={};
-    try{new URLSearchParams(location.search).forEach(function(val,k){if(k.indexOf('utm_')===0)utm[k]=val})}catch(err){}
     bt.disabled=true;bt.textContent='Enviando…';
-    fetch(URL_LEAD,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
-      nome:v('nome'),empresa:v('empresa'),contato:c,procura:v('procura'),porte:v('porte'),site:v('site'),utm:utm})})
-    .then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})})
+    post({nome:v('nome'),empresa:v('empresa'),contato:c,procura:v('procura'),porte:v('porte'),site:v('site'),utm:utm})
     .then(function(o){
-      if(o.j&&o.j.ok){f.reset();msg('Recebemos o seu contato. A FFA retorna em até 1 dia útil.')}
+      if(o.j&&o.j.ok){token=o.j.token||null;var n=v('nome');f.reset();if(token)abrirConversa(n);else msg('Recebemos o seu contato. A FFA retorna em até 1 dia útil.')}
       else if(o.s===429){msg('Já recebemos seus envios. Se precisar, escreva para '+CONTATO+'.')}
       else{msg('Não foi possível enviar agora. Escreva para '+CONTATO+'.')}
     })
