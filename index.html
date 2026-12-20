@@ -206,7 +206,7 @@ form small{color:var(--mute);font-size:13px}
     <form id="lead" novalidate>
       <div class="f"><label for="nome">Nome</label><input id="nome" name="nome" autocomplete="name" required></div>
       <div class="f"><label for="empresa">Empresa</label><input id="empresa" name="empresa" autocomplete="organization" required></div>
-      <div class="f w"><label for="contato">WhatsApp ou e-mail</label><input id="contato" name="contato" placeholder="(11) 99999-9999 ou voce@empresa.com.br" required></div>
+      <div class="f w"><label for="lead-contato">WhatsApp ou e-mail</label><input id="lead-contato" name="contato" placeholder="(11) 99999-9999 ou voce@empresa.com.br" required></div>
       <div class="f"><label for="procura">O que procura</label><select id="procura" name="procura"><option>Consultoria</option><option>Sistema (ERP na nuvem)</option><option>Serviço (torre de controle, BPO)</option><option>Ainda não sei</option></select></div>
       <div class="f"><label for="porte">Porte da operação</label><select id="porte" name="porte"><option>Até 1 mil posições-pallet</option><option>De 1 a 10 mil posições-pallet</option><option>Acima de 10 mil posições-pallet</option><option>Não tenho armazém</option></select></div>
       <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="site">Site</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
@@ -245,7 +245,7 @@ footer p{font-size:14px;color:var(--mute)}
   var DEMO=!/(^|\.)(ffa\.net\.br|fortesfortuna\.com\.br|rrodrigues-1987\.github\.io)$/.test(location.hostname);
   var f=document.getElementById('lead'), fb=document.getElementById('fb'), bt=f.querySelector('button[type=submit]');
   var chat=document.getElementById('chat'), token=null;
-  function v(id){return document.getElementById(id).value.trim()}
+  function v(n){var el=f.elements[n];return el?String(el.value||'').trim():''}
   function msg(t){fb.style.display='block';fb.textContent=t}
 
   // sessão anônima (sem cookie): identifica a visita só para contar as etapas do funil
