@@ -7,8 +7,8 @@
 <meta name="description" content="FFA Soluções: consultoria em operações logísticas, ERP na nuvem como SaaS (WMS, TMS, financeiro e portal do cliente) e serviços a distância como torre de controle e BPO.">
 <meta property="og:title" content="FFA Soluções">
 <meta property="og:description" content="Consultoria, software e serviços para a sua operação.">
-<link rel="canonical" href="https://fortesfortuna.com.br/">
-<meta property="og:url" content="https://fortesfortuna.com.br/">
+<link rel="canonical" href="https://ffa.net.br/">
+<meta property="og:url" content="https://ffa.net.br/">
 <meta name="theme-color" content="#0E0E0D">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='40' fill='%231F7A8C'/%3E%3Cpath fill='%23F7F7F5' d='M42 74h30v13H55v7h13v12H55v20H42zM79 74h30v13H92v7h13v12H92v20H79z'/%3E%3Cpath fill='%23F7F7F5' fill-rule='evenodd' d='M116 126L131 74H143L158 126zM129 126L137 98L145 126z'/%3E%3Crect x='119' y='106' width='36' height='8' rx='2' fill='%230E0E0D'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -201,7 +201,7 @@ form small{color:var(--mute);font-size:13px}
         <li><span>02</span>A FFA retorna em até 1 dia útil para marcar a conversa.</li>
         <li><span>03</span>Você recebe os pontos de melhoria e os próximos passos.</li>
       </ol>
-      <p style="margin-top:24px;font-size:15px;color:var(--soft)">Se preferir, escreva para <a href="mailto:contato@fortesfortuna.com.br">contato@fortesfortuna.com.br</a>.</p>
+      <p style="margin-top:24px;font-size:15px;color:var(--soft)">Se preferir, escreva para <a href="mailto:contato@ffa.net.br">contato@ffa.net.br</a>.</p>
     </div>
     <form id="lead" novalidate>
       <div class="f"><label for="nome">Nome</label><input id="nome" name="nome" autocomplete="name" required></div>
@@ -232,7 +232,7 @@ footer p{font-size:14px;color:var(--mute)}
       <svg width="36" height="36" viewBox="0 0 200 200" aria-hidden="true"><rect x="24" y="24" width="152" height="152" rx="30" fill="none" stroke="#F7F7F5" stroke-width="9"/><path fill="#F7F7F5" d="M42 74h30v13H55v7h13v12H55v20H42z"/><path fill="#F7F7F5" d="M79 74h30v13H92v7h13v12H92v20H79z"/><path fill="#F7F7F5" fill-rule="evenodd" d="M116 126L131 74H143L158 126zM129 126L137 98L145 126z"/><rect x="119" y="106" width="36" height="8" rx="2" fill="#1F7A8C"/></svg>
       <div><p class="brand" style="font-size:16px">FFA <span>Soluções</span></p><small>FORTES FORTUNA ADIUVAT</small></div>
     </div>
-    <p>fortesfortuna.com.br · contato@fortesfortuna.com.br</p>
+    <p>ffa.net.br · contato@ffa.net.br</p>
   </div>
 </footer>
 
@@ -240,7 +240,7 @@ footer p{font-size:14px;color:var(--mute)}
 // Formulário + retorno em conversa + medição do funil (Edge Function ffa-lead).
 (function(){
   var URL_LEAD='https://mqupayspzrwfxbzkcnlo.supabase.co/functions/v1/ffa-lead';
-  var CONTATO='contato@fortesfortuna.com.br';
+  var CONTATO='contato@ffa.net.br';
   // Fora do site publicado (prévia), nada é enviado: a conversa roda em modo demonstração.
   var DEMO=!/(^|\.)(ffa\.net\.br|fortesfortuna\.com\.br|rrodrigues-1987\.github\.io)$/.test(location.hostname);
   var f=document.getElementById('lead'), fb=document.getElementById('fb'), bt=f.querySelector('button[type=submit]');
